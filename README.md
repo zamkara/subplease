@@ -1,10 +1,8 @@
-# subplease
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/subplease-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset=".github/assets/subplease-light.svg">
-    <img alt="subplease" src=".github/assets/subplease-light.svg" width="720">
+    <img alt="subplease" src=".github/assets/subplease-light.svg">
   </picture>
 </p>
 
