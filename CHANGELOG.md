@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- The README shows an illustration that follows GitHub's dark or light theme (`.github/assets/`).
+
 ## [0.3.1] - 2026-11-28
 
 ### Fixed
