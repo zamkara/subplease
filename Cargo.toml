@@ -1,0 +1,37 @@
+[package]
+name = "subplease"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Find, verify, and synchronize subtitles from SubSource for local videos"
+readme = "README.md"
+keywords = ["subtitles", "srt", "subsource", "cli"]
+categories = ["command-line-utilities", "multimedia::video"]
+license-file = "LICENSE"
+repository = "https://github.com/zamkara/subplease"
+# Published crate: sources, catalogs, tests and the build script.
+include = ["/src", "/locales", "/tests", "/build.rs", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[dependencies]
+# HTTPS client. TLS via rustls; the crypto provider is supplied explicitly below.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# Pure-Rust crypto provider for rustls (no C toolchain, no system OpenSSL).
+rustls-graviola = "0.4.0"
+# JSON decoding of SubSource API responses.
+serde_json = "1.0"
+# Pure-Rust DEFLATE for ZIP entries and zlib-compressed Matroska tracks.
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# Alignment tests run thousands of searches; unoptimized builds are slow.
+[profile.test]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 2
+

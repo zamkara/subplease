@@ -1,0 +1,10 @@
+/target
+
+# Local agent instructions (not part of the published project)
+AGENTS.md
+
+# Local secrets and editor/OS noise
+.env
+*.orig
+*.subplease-tmp
+.DS_Store

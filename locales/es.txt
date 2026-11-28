@@ -1,0 +1,201 @@
+# subplease interface messages: Spanish.
+# Keep every {placeholder} name unchanged. See CONTRIBUTING.md.
+
+help =
+    | subplease: busca, verifica y sincroniza subtítulos de SubSource.
+    |
+    | Uso:
+    |   subplease [opciones] <vídeo-o-carpeta>...
+    |   subplease config <orden>
+    |   subplease languages
+    |
+    | Las carpetas se recorren de forma recursiva. Los subtítulos se guardan junto
+    | a cada vídeo como <vídeo>.<idioma>.srt (o .ass). Los subtítulos existentes se
+    | comparan con la sincronización de las pistas de subtítulos incrustadas del
+    | vídeo cuando existen, se resincronizan si están desfasados y solo se
+    | sustituyen por un subtítulo verificado.
+    |
+    | Opciones:
+    |   -l, --lang <código>      Idioma de los subtítulos en esta ejecución (p. ej. id, es, pt-BR, auto)
+    |       --ui-lang <código>   Idioma de la interfaz en esta ejecución (p. ej. en, es, auto)
+    |   -n, --dry-run            Informa de los cambios sin escribir nada
+    |       --offline            Solo comprueba los subtítulos existentes; no contacta con SubSource
+    |       --force              Busca de nuevo aunque el subtítulo existente sea correcto
+    |                            (solo se sustituye por uno verificado y se guarda una copia)
+    |       --accept-unverified  Instala subtítulos que no se han podido verificar
+    |   -v, --verbose            Muestra candidatos y pruebas
+    |   -h, --help               Muestra esta ayuda
+    |   -V, --version            Muestra la versión
+    |       --                   Trata todos los argumentos siguientes como rutas
+    |
+    | Órdenes de configuración:
+    |   config show              Muestra la configuración (la clave nunca se imprime)
+    |   config path              Imprime la ruta del archivo de configuración
+    |   config set-key [--stdin] Guarda la clave de la API de SubSource (desde el terminal o stdin)
+    |   config unset-key         Elimina la clave guardada
+    |   config set-lang <código> Idioma de subtítulos predeterminado, o "auto" para el del sistema
+    |   config set-ui-lang <código> Idioma de interfaz predeterminado, o "auto"
+    |
+    | Los idiomas predeterminados siguen LC_ALL, LC_MESSAGES y LANG; si no, inglés.
+    | Prioridad: opción de la línea de órdenes, archivo de configuración, configuración regional.
+    | La variable de entorno SUBPLEASE_API_KEY sustituye la clave guardada en una ejecución.
+    |
+    | Código de salida: 0 éxito, 1 error interno o de archivo, 2 error de uso,
+    | 3 clave de API ausente o rechazada, 4 vídeos sin resolver, 5 SubSource no disponible.
+version = subplease {version}
+languages.subtitle_header = Idiomas de subtítulos (código, nombre en SubSource):
+languages.ui_header = Idiomas de la interfaz:
+languages.row = {code}\t{name}
+
+error.prefix = subplease: {error}
+error.hint_help = Ejecute "subplease --help" para ver el uso.
+error.unknown_option = opción desconocida {option}
+error.missing_value = la opción {option} necesita un valor
+error.missing_path = no se indicó ningún vídeo ni carpeta
+error.unexpected_argument = argumento inesperado {argument}
+error.invalid_utf8_argument = una opción no es UTF-8 válido
+error.missing_config_command = falta la orden de configuración (show, path, set-key, unset-key, set-lang, set-ui-lang)
+error.unknown_config_command = orden de configuración desconocida {command} (se esperaba show, path, set-key, unset-key, set-lang o set-ui-lang)
+error.missing_language = se necesita un código de idioma, por ejemplo "id" o "auto"
+error.invalid_language = "{value}" no es un idioma de subtítulos admitido. Ejecute "subplease languages" para ver la lista.
+error.invalid_ui_language = "{value}" no es un idioma de interfaz disponible (disponibles: {available}, auto)
+error.path_inaccessible = no se puede leer {path}: {error}
+error.unsupported_file = {path} no es un archivo de vídeo admitido (extensiones admitidas: {extensions})
+error.config_no_home = no se encuentra el directorio de configuración: defina HOME o XDG_CONFIG_HOME
+error.config_read = no se puede leer el archivo de configuración {path}: {error}
+error.config_write = no se puede escribir el archivo de configuración {path}: {error}
+error.no_key = no hay clave de la API de SubSource. Cree una en https://subsource.net/dashboard/api y ejecute "subplease config set-key".
+error.key_empty = la clave de la API está vacía; no se guardó nada
+error.key_too_long = la clave de la API es demasiado larga; no se guardó nada
+error.key_invalid = la clave de la API contiene espacios o caracteres no válidos; no se guardó nada
+error.stdin_read = no se puede leer la clave de la API desde la entrada estándar: {error}
+
+config.created = Se creó el archivo de configuración {path}
+config.migrated = Se importó la clave de la API de {legacy} a {path}. Puede borrar el archivo antiguo.
+config.permissions_fixed = Se restringieron los permisos de {path} al propietario (0600) porque contiene una clave de API.
+config.unknown_setting = {path} línea {line}: ajuste desconocido "{key}" (se conserva sin cambios)
+config.malformed_line = {path} línea {line}: no es un ajuste válido (se conserva sin cambios)
+config.invalid_stored_key = {path}: la clave de API guardada no es válida y se ignoró. Ejecute "subplease config set-key".
+config.show =
+    | Archivo de configuración:  {path}
+    | Clave de la API:           {key}
+    | Idioma de subtítulos:      {language} (efectivo: {effective_language})
+    | Idioma de la interfaz:     {ui_language} (efectivo: {effective_ui})
+config.key_state_set = guardada
+config.key_state_missing = sin definir
+config.key_state_env = proporcionada por SUBPLEASE_API_KEY
+config.key_prompt = Clave de la API de SubSource (entrada oculta):
+config.key_echo_warning = Aviso: no se puede ocultar la entrada del terminal; la clave será visible mientras escribe.
+config.key_saved = Clave de la API guardada en {path}
+config.key_removed = Clave de la API eliminada de {path}
+config.language_saved = Idioma de subtítulos predeterminado: {language}
+config.language_auto_saved = El idioma de subtítulos predeterminado sigue ahora la configuración regional del sistema
+config.ui_language_saved = Idioma de interfaz predeterminado: {language}
+config.ui_language_auto_saved = El idioma de interfaz predeterminado sigue ahora la configuración regional del sistema
+config.auto = auto
+
+run.language = Idioma de los subtítulos: {name} ({code}), {source}
+run.source.cli = según --lang
+run.source.config = según el archivo de configuración
+run.source.locale = según la configuración regional del sistema
+run.source.fallback = configuración regional no admitida, se usa inglés
+run.dry_run = Simulación: no se escribirá ningún archivo.
+run.no_videos = No se encontraron vídeos admitidos en {path}.
+run.stale_temp_removed = Se eliminó un archivo temporal de una ejecución interrumpida: {path}
+run.skipped_unreadable = Se omitió {path}: {error}
+run.skipped_outside = Se omitió el enlace simbólico {path}: apunta fuera de la carpeta indicada
+run.skipped_sample = Se omitió el archivo de muestra {path}
+run.probe_problem = No se pudo leer por completo {path} ({error}); se continúa sin sus pistas incrustadas
+run.probe_damaged = el archivo está truncado o dañado
+run.searching = Buscando {title} en SubSource ({count} vídeo(s))…
+
+outcome.verified = [verificado] {path}: la sincronización coincide con {reference} ({quality}%)
+outcome.retimed = [resincronizado] {path}: desplazado {transform}; el original se guardó como {backup}
+outcome.would_retime = [se resincronizaría] {path}: desplazamiento {transform}
+outcome.downloaded = [descargado] {path} desde "{release}" ({evidence})
+outcome.would_download = [se descargaría] {path} desde "{release}" ({evidence})
+outcome.replaced = [sustituido] {path} por "{release}" ({evidence}); el archivo anterior se guardó como {backup}
+outcome.would_replace = [se sustituiría] {path} por "{release}" ({evidence})
+outcome.unverified = [sin verificar] {path}: {reason}
+outcome.unresolved = [sin resolver] {path}: {reason}
+
+evidence.reference = la sincronización coincide con {reference}, {quality}%
+evidence.consensus = contenido confirmado por {count} subtítulo(s) más; la sincronización no se comprobó porque el vídeo no tiene pista de referencia
+evidence.unverified = SIN VERIFICAR: nada pudo confirmar este subtítulo
+
+reason.no_reference = el vídeo no tiene una pista de subtítulos de texto incrustada con la que comparar, así que el subtítulo existente se dejó como estaba. Use --force para buscar un sustituto confirmado.
+reason.sidecar_timing = el contenido coincide con {reference}, pero la sincronización difiere en {transform}; un archivo de subtítulos aparte no es lo bastante fiable para resincronizar, así que no se cambió nada
+reason.too_few_cues = hay muy pocas líneas de subtítulos para comparar la sincronización con fiabilidad
+reason.existing_mismatch = el subtítulo existente no corresponde a este vídeo (alineación {quality}%) y no se encontró un sustituto verificado; se dejó sin cambios
+reason.existing_incomplete = el subtítulo existente deja parte del vídeo sin cubrir (sección más débil {coverage}%) y no se encontró un sustituto verificado; se dejó sin cambios
+reason.existing_uncertain = el subtítulo existente solo coincide en parte con este vídeo (alineación {quality}%) y no se encontró un sustituto verificado; se dejó sin cambios
+reason.existing_unreadable = el subtítulo existente no se puede leer ({error}) y no se encontró un sustituto verificado
+reason.no_identity = no se reconoce el título o el número de episodio en el nombre del archivo; renómbrelo como "Nombre de la serie S01E02"
+reason.title_not_found = SubSource no tiene ningún título que coincida con "{title}"; renombre el archivo o la carpeta con el título oficial
+reason.season_not_found = SubSource tiene "{title}" pero no la temporada {season} (disponibles: {available})
+reason.title_ambiguous = "{title}" coincide con {count} entradas de SubSource; añada el año al nombre del archivo
+reason.no_listings = SubSource no tiene subtítulos en {language} para este título
+reason.no_candidates = no se encontró ningún subtítulo para {episode}
+reason.double_episode = no se encontró ningún subtítulo que cubra el episodio doble {episode}
+reason.duration_mismatch = se encontraron {count} subtítulo(s), pero ninguno se ajusta a la duración del vídeo
+reason.best_alignment = se comprobaron {count} subtítulo(s); ninguno corresponde al vídeo (mejor alineación {quality}%)
+reason.label_conflict = los subtítulos que coinciden también coinciden con otro episodio, así que las etiquetas de episodio no son fiables
+reason.unverified_candidate = se encontró "{release}", pero nada puede confirmarlo (no hay pista de referencia ni un segundo subtítulo que coincida). Use --accept-unverified para instalarlo de todos modos.
+reason.post_check_failed = el subtítulo corregido no superó la comprobación final de sincronización, así que no se escribió nada
+reason.write_failed = no se puede escribir el subtítulo: {error}
+reason.offline = necesita una descarga, omitida por --offline
+reason.no_key = necesita una descarga, pero no hay clave de API configurada
+reason.api = falló la solicitud a SubSource: {error}
+reason.stopped = no se procesó porque SubSource dejó de responder antes en esta ejecución
+
+api.key_rejected = SubSource rechazó la clave de la API ({message}). Ejecute "subplease config set-key" para sustituirla.
+api.rate_limited = se alcanzó el límite de solicitudes de SubSource; vuelva a intentarlo en unos {seconds} segundos
+api.not_found = SubSource respondió "no encontrado"
+api.bad_request = SubSource rechazó la solicitud ({message})
+api.status = SubSource devolvió el estado HTTP {status}
+api.service = SubSource informó de un error ({message})
+api.timeout = SubSource no respondió a tiempo
+api.network = no se puede conectar con SubSource ({error})
+api.interrupted = la conexión se interrumpió ({error})
+api.bad_response = respuesta inesperada de SubSource ({detail})
+api.too_large = la respuesta de SubSource es demasiado grande
+api.bad_base_url = {env} debe ser una URL https:// (http:// solo se permite para localhost)
+
+verbose.reference = {path}: duración {duration}, referencia de sincronización {reference}
+verbose.no_reference = {path}: duración {duration}, sin referencia de sincronización
+verbose.title = "{query}" corresponde al título de SubSource "{title}" (id {id})
+verbose.listings = {count} subtítulo(s) en este idioma
+verbose.candidate = subtítulo {id} "{release}", archivo "{entry}": {detail}
+verbose.archive_error = subtítulo {id}: {error}
+verbose.skipped_entry = subtítulo {id}: se omitió "{entry}": {reason}
+verbose.unparsed_entry = subtítulo {id}: no se puede usar "{entry}": {reason}
+
+archive.unsupported_container = los archivos {kind} no son compatibles
+archive.malformed = el archivo comprimido está dañado o no es ZIP
+archive.too_large = el archivo comprimido supera los límites de tamaño
+archive.zip64 = los archivos ZIP64 no son compatibles
+skip.encrypted = cifrado
+skip.compression = método de compresión {method} no admitido
+skip.unsafe_name = nombre de archivo inseguro
+skip.unsupported_format = los subtítulos {format} no son compatibles
+skip.too_large = demasiado grande
+skip.suspicious_ratio = relación de compresión sospechosa
+skip.corrupt = entrada dañada
+skip.not_subtitle = no es un subtítulo
+parse.unsupported_encoding = codificación de texto no admitida
+parse.empty = archivo vacío
+parse.binary = datos binarios, no texto
+parse.unsupported_format = el formato {format} no es compatible
+parse.not_subtitle = no es un archivo de subtítulos
+parse.no_cues = no hay líneas de subtítulos válidas
+parse.too_large = archivo demasiado grande
+
+summary =
+    | Resumen: {scanned} vídeo(s) analizados
+    |   verificados:                        {verified}
+    |   corregidos (resincronizados o sustituidos): {fixed}
+    |   descargados:                        {downloaded}
+    |   omitidos sin verificación:          {unverified}
+    |   sin resolver:                       {unresolved}
+summary.unverified_installs = Nota: se instalaron {count} subtítulo(s) con --accept-unverified que no están verificados.
+summary.dry_run = Simulación: los recuentos muestran lo que ocurriría; no se escribió nada.
