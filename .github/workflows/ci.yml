@@ -19,6 +19,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -31,6 +34,9 @@ jobs:
   windows:
     name: Build and unit-test (Windows)
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -40,7 +46,26 @@ jobs:
   msrv:
     name: Minimum supported Rust (1.89)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.89
       - run: cargo check --all-targets --locked
+
+  release-files:
+    name: Release scripts and signing key
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer trusts the committed release keys
+        run: |
+          committed=$(grep -v '^#' .github/release-signing.pub | tr '\n' ' ' | sed 's/ *$//')
+          embedded=$(sed -n 's/^keys="\(.*\)"$/\1/p' .github/install.sh)
+          if [ "$committed" != "$embedded" ]; then
+            echo "::error::.github/install.sh keys ($embedded) differ from .github/release-signing.pub ($committed)"
+            exit 1
+          fi
+      - run: sh -n .github/install.sh
+      - run: shellcheck .github/install.sh .github/scripts/*.sh

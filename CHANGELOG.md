@@ -4,6 +4,23 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- `subplease -U` / `--update` installs the latest release in place. The release's `SHA256SUMS` must carry a valid Ed25519 signature from a key compiled into subplease (`.github/release-signing.pub`), and the executable must match its signed checksum. The new version has to start before it replaces the old one, which is kept as `<executable>.old`. It shows the release notes and asks for confirmation; `-y` / `--yes` skips the question. Copies installed with Cargo are pointed to `cargo install subplease --locked` instead.
+- A daily check for new versions after interactive runs, which prints a one-line notice. It never runs in scripts or pipes, with `--offline`, or when `SUBPLEASE_NO_UPDATE_CHECK` is set, and can be turned off with `subplease config set-update-check off`. `config show` reports the setting.
+- One-line installers that also update, for Linux and macOS (`.github/install.sh`, which verifies the checksum and, with OpenSSL 3, the signature) and for Windows (`.github/install.ps1`, which verifies the checksum).
+- Releases publish bare executables, signed `SHA256SUMS`, and install instructions in their notes.
+
+### Fixed
+
+- Tests that assumed case-sensitive file names and Unix-style absolute paths now pass on macOS and Windows.
+
+### Changed
+
+- Repository layout: the root holds only README, CHANGELOG, LICENSE and `.gitignore`. The Cargo project (manifest, sources, tests, translations), documentation, scripts, installers, and the signing key moved to `.github/`; run Cargo commands there.
+
 ## [0.2.0] - 2026-11-28
 
 First public release: a complete rewrite of the earlier single-file prototype.
@@ -42,5 +59,6 @@ First public release: a complete rewrite of the earlier single-file prototype.
 - ZIP extraction rejects path traversal, encrypted entries, oversized and highly compressed entries, and corrupt data; entry names are never used as output paths.
 - Every write goes through a temporary file and an atomic rename; backups never overwrite earlier backups.
 
-[Unreleased]: https://github.com/zamkara/subplease/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/zamkara/subplease/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/zamkara/subplease/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/zamkara/subplease/releases/tag/v0.2.0

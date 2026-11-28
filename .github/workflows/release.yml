@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
+    defaults:
+      run:
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -32,7 +35,7 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $manifest"
             exit 1
           fi
-          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+          if ! grep -q "^## \[$version\]" ../CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no section for $version"
             exit 1
           fi
@@ -59,6 +62,7 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -85,7 +89,7 @@ jobs:
           mkdir -p "dist/$name"
           bin="target/${{ matrix.target }}/release/subplease"
           if [ -f "$bin.exe" ]; then bin="$bin.exe"; fi
-          cp "$bin" README.md CHANGELOG.md LICENSE "dist/$name/"
+          cp "$bin" ../README.md ../CHANGELOG.md ../LICENSE "dist/$name/"
           cd dist
           if [ "${{ runner.os }}" = "Windows" ]; then
             7z a -tzip "$name.zip" "$name" > /dev/null
@@ -93,10 +97,13 @@ jobs:
             tar -czf "$name.tar.gz" "$name"
           fi
           rm -r "$name"
+          # The bare executable is what `subplease -U` and the install scripts fetch.
+          ext=""; case "$bin" in *.exe) ext=".exe" ;; esac
+          cp "../$bin" "$name$ext"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
-          path: dist/*
+          path: .github/dist/*
           if-no-files-found: error
 
   release:
@@ -111,13 +118,36 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Checksums
+      - name: Checksums and signature
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::the RELEASE_SIGNING_KEY secret is not set; refusing to publish an unsigned release"
+            exit 1
+          fi
           cd dist
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
+          umask 077
+          printf "%s\n" "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in SHA256SUMS -out "$RUNNER_TEMP/sig.bin"
+          rm "$RUNNER_TEMP/key.pem"
+          base64 -w0 "$RUNNER_TEMP/sig.bin" > SHA256SUMS.sig
+          # The signature must verify with a key committed in the repository,
+          # otherwise installed copies would reject this release.
+          ok=0
+          for key in $(grep -v "^#" ../.github/release-signing.pub); do
+            { printf "\060\052\060\005\006\003\053\145\160\003\041\000"; printf "%s" "$key" | base64 -d; } > "$RUNNER_TEMP/pub.der"
+            if openssl pkeyutl -verify -pubin -keyform DER -inkey "$RUNNER_TEMP/pub.der" -rawin \
+                -in SHA256SUMS -sigfile "$RUNNER_TEMP/sig.bin" > /dev/null; then ok=1; fi
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::RELEASE_SIGNING_KEY does not match .github/release-signing.pub"
+            exit 1
+          fi
       - name: Release notes
-        run: scripts/release-notes.sh "${{ needs.verify.outputs.version }}" "$GITHUB_SHA" dist/SHA256SUMS > notes.md
+        run: .github/scripts/release-notes.sh "${{ needs.verify.outputs.version }}" "$GITHUB_SHA" dist/SHA256SUMS > notes.md
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -132,6 +162,9 @@ jobs:
     name: Publish to crates.io
     needs: [verify, release]
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .github
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

@@ -29,28 +29,60 @@ Running it twice is safe: the second run verifies the files it wrote or fixed an
 
 ## Install
 
-Requirements: Rust 1.89 or newer ([rustup](https://rustup.rs)). No C compiler is needed: TLS uses rustls with the pure-Rust [graviola](https://github.com/ctz/graviola) crypto provider and embedded Mozilla root certificates.
+One line installs the latest release, and running it again updates it.
+
+Linux and macOS (installs to `~/.local/bin`):
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/zamkara/subplease/main/.github/install.sh | sh
+```
+
+Windows (PowerShell; installs to `%LOCALAPPDATA%\Programs\subplease` and adds it to `PATH`):
+
+```powershell
+irm https://raw.githubusercontent.com/zamkara/subplease/main/.github/install.ps1 | iex
+```
+
+With Cargo: `cargo install subplease --locked`.
+
+Prebuilt executables exist for Linux (static, musl), macOS, and Windows, on x86_64 and arm64. x86_64 builds need a CPU with AVX2, BMI2 and ADX (most CPUs from about 2014 on), because the pure-Rust crypto library requires them. On other CPUs, build from source with Cargo.
+
+### Updating
+
+```sh
+subplease -U        # shows what's new and asks before installing
+subplease -U --yes  # no question, for scripts
+```
+
+An update is installed only if the release's `SHA256SUMS` is signed by the subplease release key (an Ed25519 key whose public half is compiled into the program, from `.github/release-signing.pub`) and the download matches its signed checksum. The new version must start before it replaces the current one, which is kept as `subplease.old`. A copy installed with Cargo is updated with Cargo instead. The installers check the checksum; the Linux/macOS installer also checks the signature when OpenSSL 3 is available.
+
+After an interactive run, subplease checks for a new version at most once a day and prints a one-line notice. It never checks in scripts or pipes, with `--offline`, or when `SUBPLEASE_NO_UPDATE_CHECK` is set. Turn it off with `subplease config set-update-check off`.
+
+### Building from source
+
+To keep the repository root minimal, the Cargo project (manifest, sources, tests, translations) lives in `.github/`; run Cargo commands there. Requirements: Rust 1.89 or newer ([rustup](https://rustup.rs)). No C compiler is needed: TLS uses rustls with the pure-Rust [graviola](https://github.com/ctz/graviola) crypto provider and embedded Mozilla root certificates.
+
+```sh
+cd .github                               # the Cargo project lives here
 cargo install --path . --locked          # installs ~/.cargo/bin/subplease
 ```
 
 A release binary is built with:
 
 ```sh
-cargo build --release --locked
-# -> target/release/subplease
+cargo build --release --locked           # run inside .github/
+# -> .github/target/release/subplease
 ```
 
-On a glibc Linux host, that binary links dynamically to glibc. It is still one file, but it is not static. For a **fully static** Linux binary, build for musl. `.cargo/config.toml` makes this work with the `rust-lld` linker that ships with rustup, without any system toolchain. The release script also removes build-machine paths from the binary and prints its SHA-256:
+On a glibc Linux host, that binary links dynamically to glibc. It is still one file, but it is not static. For a **fully static** Linux binary, build for musl. `.github/.cargo/config.toml` makes this work with the `rust-lld` linker that ships with rustup, without any system toolchain. The release script also removes build-machine paths from the binary and prints its SHA-256:
 
 ```sh
 rustup target add x86_64-unknown-linux-musl
-scripts/build-release.sh                 # default target: x86_64-unknown-linux-musl
-# -> target/x86_64-unknown-linux-musl/release/subplease (static-pie)
+scripts/build-release.sh                 # inside .github/; default target: x86_64-unknown-linux-musl
+# -> .github/target/x86_64-unknown-linux-musl/release/subplease (static-pie)
 ```
 
-Release binaries are build artifacts and are not committed to the repository (`target/` is ignored). Attach them to a release instead.
+Release binaries are build artifacts and are not committed to the repository (`target/` is ignored). GitHub Actions builds, signs and publishes them; see [.github/docs/RELEASING.md](.github/docs/RELEASING.md).
 
 ## Quick start
 
@@ -77,8 +109,9 @@ Release binaries are build artifacts and are not committed to the repository (`t
 
 ```text
 subplease [options] <video-or-folder>...
-subplease config show | path | set-key [--stdin] | unset-key | set-lang <code|auto> | set-ui-lang <code|auto>
+subplease config show | path | set-key [--stdin] | unset-key | set-lang <code|auto> | set-ui-lang <code|auto> | set-update-check on|off
 subplease languages
+subplease -U [--yes]
 subplease --help | --version
 ```
 
@@ -91,9 +124,11 @@ subplease --help | --version
 | `--force` | Search again even when the existing subtitle is fine. It is replaced only by a verified subtitle, and backed up |
 | `--accept-unverified` | Also install subtitles that nothing could confirm (clearly reported) |
 | `-v, --verbose` | Show timing references, SubSource matches and every candidate |
+| `-U, --update` | Install the latest signed release (see Updating) |
+| `-y, --yes` | With `--update`: do not ask for confirmation |
 | `--` | Treat all following arguments as paths (for a folder named `config`) |
 
-**Exit status:** `0` success; `1` internal or file error; `2` usage error (bad option, invalid language, unreadable path, unsupported file); `3` missing or rejected API key; `4` finished, but some videos are unresolved; `5` SubSource unavailable (network failure or rate limit).
+**Exit status:** `0` success; `1` internal or file error; `2` usage error (bad option, invalid language, unreadable path, unsupported file); `3` missing or rejected API key; `4` finished, but some videos are unresolved; `5` SubSource or GitHub unavailable (network failure or rate limit).
 
 **Discovery rules:** directories are walked recursively in sorted order. Hidden files and folders are skipped, and `sample` files are skipped and reported. Extensions match case-insensitively (`mkv mp4 m4v avi mov webm ts m2ts wmv mpg mpeg flv ogm`). Symbolic links to files are followed. Symbolic links to folders are followed only when they resolve inside the target folder, which also prevents cycles. Paths with spaces, brackets, non-ASCII, and even non-UTF-8 bytes work.
 
@@ -105,6 +140,7 @@ The config file is created automatically on first use at `$XDG_CONFIG_HOME/subpl
 api_key = "..."          # set with `subplease config set-key`; never printed
 language = "auto"        # subtitle language, or a code such as "id"
 ui_language = "auto"     # interface language, or a code such as "es"
+check_updates = true     # daily check for a new version after interactive runs
 ```
 
 Unknown lines are kept unchanged and reported. A key stored by an older version in `~/.config/subplease/api-key` is imported automatically. The old file is not deleted; delete it yourself once the import is confirmed. The environment variable `SUBPLEASE_API_KEY` overrides the stored key for one run and is never saved. The key is never accepted as a command-line argument, because arguments are visible to other users in the process list.
@@ -120,7 +156,7 @@ Precedence, for each of them: **command-line option > config file > system local
 ## Known limits
 
 - **SubSource API details.** The [official documentation](https://subsource.net/api-docs) lists endpoints, authentication, and rate limits, but not parameter names or response schemas. The client uses `GET /movies/search?searchType=text&q=…`, `GET /subtitles?movieId=…&language=…&page=…&limit=…` and `GET /subtitles/{id}/download`. It reads fields such as `movieId`, `title`, `type`, `season`, `subtitleId`, `language`, `releaseInfo`, and `pagination.pages`, and accepts common alternatives. The language parameter uses SubSource's lowercase slugs (`indonesian`, `brazilian_portuguese`, `farsi_persian`); listings whose language field differs are dropped. If SubSource changes its schema, run with `-v` and report an issue.
-- **Live verification.** The automated tests use a local mock of the API. The live smoke test against SubSource and real videos is described in [docs/TESTING.md](docs/TESTING.md). It needs your API key and media, so it does not run in CI.
+- **Live verification.** The automated tests use a local mock of the API. The live smoke test against SubSource and real videos is described in [.github/docs/TESTING.md](.github/docs/TESTING.md). It needs your API key and media, so it does not run in CI.
 - **No reference track, no sync check.** MP4 and AVI files, and MKV files without embedded subtitles, have no timing reference. For these, subplease can confirm content only by consensus between independent subtitles, and can check plausibility by duration. It does not claim that their timing is correct, and it never retimes them. Audio-based synchronization is not implemented.
 - **Sidecar references.** A subtitle in another language beside the video (for example `.en.srt`) is used to *verify* an existing subtitle, never to *retime* one, because a separate file may itself be out of sync.
 - **Formats.** Supported: SRT, ASS/SSA (written as `.ass`/`.ssa`), and WebVTT (converted to SRT). Archives may be ZIP or a bare subtitle file. Not supported: RAR and 7z archives, ZIP64, encrypted entries, MicroDVD/VobSub `.sub`/`.idx`, and PGS `.sup` files. These are reported, not silently ignored. Legacy encodings: Windows-1252 is accepted for Latin-script languages; other legacy code pages are rejected rather than garbled. Retimed and downloaded files are written as UTF-8 (the original stays in the `.orig` backup).
@@ -130,7 +166,8 @@ Precedence, for each of them: **command-line option > config file > system local
 
 ## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): module layout and data flow
-- [docs/ALGORITHM.md](docs/ALGORITHM.md): how matching and synchronization decide, and their limits
-- [docs/TESTING.md](docs/TESTING.md): test suites, fixtures, and the live smoke test
-- [CONTRIBUTING.md](CONTRIBUTING.md): development workflow and translations
+- [.github/docs/ARCHITECTURE.md](.github/docs/ARCHITECTURE.md): module layout and data flow
+- [.github/docs/ALGORITHM.md](.github/docs/ALGORITHM.md): how matching and synchronization decide, and their limits
+- [.github/docs/TESTING.md](.github/docs/TESTING.md): test suites, fixtures, and the live smoke test
+- [.github/docs/RELEASING.md](.github/docs/RELEASING.md): making a release, secrets, and rotating the signing key
+- [CONTRIBUTING.md](.github/CONTRIBUTING.md): development workflow and translations

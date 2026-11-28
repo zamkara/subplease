@@ -1,0 +1,4 @@
+# Trusted Ed25519 public keys for release signatures (base64, one per line).
+# To rotate: add the new key, release with it, then remove the old key in a
+# later release so existing installations can still verify the transition.
+WmM/rkeJVYFdqCjjuopBkuC4nBLCHhInCl1P5Vl14no=

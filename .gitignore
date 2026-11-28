@@ -1,7 +1,12 @@
-/target
+# Build output (Cargo lives in .github/)
+target/
 
 # Local agent instructions (not part of the published project)
 AGENTS.md
+
+# Release signing private key (stored as the RELEASE_SIGNING_KEY secret)
+.github/release-signing.key
+*.pem
 
 # Local secrets and editor/OS noise
 .env
