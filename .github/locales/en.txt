@@ -126,6 +126,7 @@ outcome.unverified = [not verified] {path}: {reason}
 outcome.unresolved = [unresolved] {path}: {reason}
 
 evidence.reference = timing matches {reference}, {quality}%
+evidence.borderline = timing matches {reference}, {quality}%: borderline, please check it in a player (for example mpv) before relying on it
 evidence.consensus = content confirmed by {count} other subtitle(s); timing not checked because the video has no reference track
 evidence.unverified = UNVERIFIED: nothing could confirm this subtitle
 

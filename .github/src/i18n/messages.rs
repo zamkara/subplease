@@ -97,6 +97,7 @@ messages! {
     OutcomeUnresolved => "outcome.unresolved",
 
     EvidenceReference => "evidence.reference",
+    EvidenceBorderline => "evidence.borderline",
     EvidenceConsensus => "evidence.consensus",
     EvidenceUnverified => "evidence.unverified",
 

@@ -193,12 +193,21 @@ pub fn skip_reason(l: &Localizer, r: &SkipReason) -> String {
     }
 }
 
+/// Alignment quality below which a reference match is flagged for a manual
+/// check. Real translations score lower than the synthetic calibration
+/// predicts, so a pass close to the acceptance threshold is not certain.
+pub const BORDERLINE_BELOW: f64 = 0.70;
+
 pub fn evidence(l: &Localizer, e: &Evidence) -> String {
     match e {
-        Evidence::Reference { quality, source } => l.fmt(
-            Msg::EvidenceReference,
-            &[("reference", source), ("quality", &pct(*quality))],
-        ),
+        Evidence::Reference { quality, source } => {
+            let msg = if *quality < BORDERLINE_BELOW {
+                Msg::EvidenceBorderline
+            } else {
+                Msg::EvidenceReference
+            };
+            l.fmt(msg, &[("reference", source), ("quality", &pct(*quality))])
+        }
         Evidence::Consensus { agreeing } => l.fmt(Msg::EvidenceConsensus, &[("count", agreeing)]),
         Evidence::Unverified => l.text(Msg::EvidenceUnverified),
     }
@@ -465,5 +474,39 @@ mod tests {
             assert!(!line.contains('{'), "{line}");
             assert!(line.contains("a [b] ü.mkv"));
         }
+    }
+}
+
+#[cfg(test)]
+mod borderline_tests {
+    use super::*;
+
+    #[test]
+    fn low_reference_quality_is_flagged() {
+        let l = Localizer::new("en");
+        let low = evidence(
+            &l,
+            &Evidence::Reference {
+                quality: 0.58,
+                source: "#4 en S_TEXT/ASS".into(),
+            },
+        );
+        assert!(low.contains("borderline") && low.contains("58%"), "{low}");
+        let high = evidence(
+            &l,
+            &Evidence::Reference {
+                quality: 0.91,
+                source: "#4".into(),
+            },
+        );
+        assert!(!high.contains("borderline"), "{high}");
+        let es = evidence(
+            &Localizer::new("es"),
+            &Evidence::Reference {
+                quality: 0.58,
+                source: "x".into(),
+            },
+        );
+        assert!(es.contains("límite"), "{es}");
     }
 }

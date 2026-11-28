@@ -4,6 +4,17 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-28
+
+### Fixed
+
+- Verification now uses every embedded dialogue track of a video instead of a single one, and judges a subtitle by the track it matches best. 0.3.0 often picked the closed-caption track, whose sound descriptions made correct subtitles score only 50–67% and left some correct subtitles rejected. On 13 real episodes, correct subtitles now score 85–99% while subtitles of other episodes stay at or below 32%. Two episodes that were unresolved now verify at 88% and 90%. Closed-caption and signs-only tracks are tried last.
+
+### Changed
+
+- A reference match below 70% alignment is reported as "borderline", with a suggestion to check it in a player, instead of a plain "timing matches" line.
+- The report names the embedded track that matched (for example `#9 it S_TEXT/ASS`).
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
@@ -59,6 +70,7 @@ First public release: a complete rewrite of the earlier single-file prototype.
 - ZIP extraction rejects path traversal, encrypted entries, oversized and highly compressed entries, and corrupt data; entry names are never used as output paths.
 - Every write goes through a temporary file and an atomic rename; backups never overwrite earlier backups.
 
-[Unreleased]: https://github.com/zamkara/subplease/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/zamkara/subplease/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/zamkara/subplease/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/zamkara/subplease/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/zamkara/subplease/releases/tag/v0.2.0

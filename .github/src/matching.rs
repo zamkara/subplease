@@ -305,9 +305,9 @@ pub fn decide(
 }
 
 fn decide_with_reference(reference: &Reference, candidates: &[Candidate]) -> Decision {
-    let mut best: Option<(usize, Alignment)> = None;
+    let mut best: Option<(usize, Alignment, String)> = None;
     for (i, c) in candidates.iter().enumerate() {
-        let Some(a) = sync::align(&reference.timeline, c.timeline()) else {
+        let Some((a, source)) = reference.align(c.timeline()) else {
             continue;
         };
         let key = |a: &Alignment, c: &Candidate| {
@@ -320,21 +320,21 @@ fn decide_with_reference(reference: &Reference, candidates: &[Candidate]) -> Dec
         };
         let better = best
             .as_ref()
-            .is_none_or(|(j, b)| candidates.get(*j).is_none_or(|bc| key(&a, c) > key(b, bc)));
+            .is_none_or(|(j, b, _)| candidates.get(*j).is_none_or(|bc| key(&a, c) > key(b, bc)));
         if better {
-            best = Some((i, a));
+            best = Some((i, a, source.to_string()));
         }
     }
     match best {
-        Some((index, a)) if a.verdict() == Verdict::Match => Decision::Accept {
+        Some((index, a, source)) if a.verdict() == Verdict::Match => Decision::Accept {
             index,
             evidence: Evidence::Reference {
                 quality: a.quality,
-                source: reference.source.to_string(),
+                source,
             },
             transform: a.transform,
         },
-        Some((_, a)) => Decision::Reject(Rejection::BestAlignment {
+        Some((_, a, _)) => Decision::Reject(Rejection::BestAlignment {
             checked: candidates.len(),
             quality: a.quality,
             verdict: a.verdict(),
@@ -440,6 +440,8 @@ fn decide_by_consensus(
 pub enum ExistingCheck {
     Verified {
         quality: f64,
+        /// The reference track that matched.
+        source: String,
     },
     NeedsRetime(Alignment),
     Mismatch {
@@ -460,13 +462,14 @@ pub fn check_existing(reference: Option<&Reference>, subtitle: &Subtitle) -> Exi
     let Some(reference) = reference else {
         return ExistingCheck::NoReference;
     };
-    let Some(a) = sync::align(&reference.timeline, subtitle.timeline()) else {
+    let Some((a, source)) = reference.align(subtitle.timeline()) else {
         return ExistingCheck::Inconclusive;
     };
     match a.verdict() {
-        Verdict::Match if a.transform.is_identity() => {
-            ExistingCheck::Verified { quality: a.quality }
-        }
+        Verdict::Match if a.transform.is_identity() => ExistingCheck::Verified {
+            quality: a.quality,
+            source: source.to_string(),
+        },
         Verdict::Match => ExistingCheck::NeedsRetime(a),
         Verdict::Incomplete => ExistingCheck::Incomplete {
             coverage: a.weakest_section,
@@ -658,12 +661,12 @@ mod tests {
         let d = decide(&facts, &[pack_entry], &[]);
         assert!(matches!(d, Decision::Unverified { .. }), "{d:?}");
         // With a reference track the wrong entry is rejected outright.
-        let reference = Reference {
-            timeline: Timeline::new(e02.clone()),
-            source: ReferenceSource::Sidecar {
+        let reference = Reference::single(
+            ReferenceSource::Sidecar {
                 file_name: "x".into(),
             },
-        };
+            Timeline::new(e02.clone()),
+        );
         let facts = VideoFacts {
             duration_ms: Some(LEN),
             reference: Some(reference),
@@ -724,12 +727,12 @@ mod tests {
     #[test]
     fn reference_decision_returns_sync_correction() {
         let base = episode(301, LEN);
-        let reference = Reference {
-            timeline: Timeline::new(base.clone()),
-            source: ReferenceSource::Sidecar {
+        let reference = Reference::single(
+            ReferenceSource::Sidecar {
                 file_name: "x".into(),
             },
-        };
+            Timeline::new(base.clone()),
+        );
         let late = cand(1, &shifted(&translate(&base, 9), 1.0, 1_000), None);
         let wrong = cand(2, &translate(&episode(302, LEN), 9), None);
         let facts = VideoFacts {

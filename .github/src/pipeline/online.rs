@@ -231,8 +231,8 @@ pub fn process<T: Transport>(
         if settings.verbose {
             for c in candidates {
                 let detail = match &pending.job.facts.reference {
-                    Some(r) => sync::align(&r.timeline, c.timeline()).map_or("-".to_owned(), |a| {
-                        format!("{:.0}% {}", a.quality * 100.0, a.transform)
+                    Some(r) => r.align(c.timeline()).map_or("-".to_owned(), |(a, track)| {
+                        format!("{:.0}% {} ({track})", a.quality * 100.0, a.transform)
                     }),
                     None => format!("{} cues", c.timeline().len()),
                 };
@@ -532,8 +532,9 @@ fn apply(
         subtitle = subtitle.retimed(&|c| transform.apply_cue(c));
     }
     if let Some(reference) = &pending.job.facts.reference {
-        let ok = sync::align(&reference.timeline, subtitle.timeline())
-            .is_some_and(|a| a.verdict() == Verdict::Match && a.transform.is_identity());
+        let ok = reference
+            .align(subtitle.timeline())
+            .is_some_and(|(a, _)| a.verdict() == Verdict::Match && a.transform.is_identity());
         if !ok {
             return pending.finish_unresolved(Reason::PostCheckFailed);
         }

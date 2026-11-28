@@ -124,6 +124,7 @@ outcome.unverified = [sin verificar] {path}: {reason}
 outcome.unresolved = [sin resolver] {path}: {reason}
 
 evidence.reference = la sincronización coincide con {reference}, {quality}%
+evidence.borderline = la sincronización coincide con {reference}, {quality}%: límite, compruébelo en un reproductor (por ejemplo mpv) antes de confiar en él
 evidence.consensus = contenido confirmado por {count} subtítulo(s) más; la sincronización no se comprobó porque el vídeo no tiene pista de referencia
 evidence.unverified = SIN VERIFICAR: nada pudo confirmar este subtítulo
 

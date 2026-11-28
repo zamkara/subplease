@@ -103,14 +103,15 @@ fn sidecar_reference(video: &Path, language: Language) -> Option<Reference> {
             (sub.timeline().len() >= sync::MIN_CUES).then_some((path, sub))
         })
         .max_by_key(|(_, s)| s.timeline().len())
-        .map(|(path, sub)| Reference {
-            timeline: sub.timeline().clone(),
-            source: ReferenceSource::Sidecar {
-                file_name: path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            },
+        .map(|(path, sub)| {
+            let file_name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            Reference::single(
+                ReferenceSource::Sidecar { file_name },
+                sub.timeline().clone(),
+            )
         })
 }
 
@@ -173,8 +174,9 @@ pub fn retime_file(
     dry_run: bool,
 ) -> Outcome {
     let fixed = subtitle.retimed(&|c| transform.apply_cue(c));
-    let ok = sync::align(&reference.timeline, fixed.timeline())
-        .is_some_and(|a| a.verdict() == Verdict::Match && a.transform.is_identity());
+    let ok = reference
+        .align(fixed.timeline())
+        .is_some_and(|(a, _)| a.verdict() == Verdict::Match && a.transform.is_identity());
     if !ok {
         return Outcome::Unresolved(Reason::PostCheckFailed);
     }
@@ -248,13 +250,11 @@ pub fn check(job: Job, settings: &Settings) -> LocalResult {
         }))
     };
     match matching::check_existing(job.check_reference.as_ref(), &subtitle) {
-        ExistingCheck::Verified { quality } => {
-            let reference = job
-                .check_reference
-                .as_ref()
-                .map(|r| r.source.to_string())
-                .unwrap_or_default();
-            let outcome = Outcome::Verified { reference, quality };
+        ExistingCheck::Verified { quality, source } => {
+            let outcome = Outcome::Verified {
+                reference: source,
+                quality,
+            };
             if settings.force {
                 pending(job, PendingWhy::Forced, outcome)
             } else {
@@ -262,12 +262,7 @@ pub fn check(job: Job, settings: &Settings) -> LocalResult {
             }
         }
         ExistingCheck::NeedsRetime(alignment) => match &job.check_reference {
-            Some(
-                reference @ Reference {
-                    source: ReferenceSource::Embedded { .. },
-                    ..
-                },
-            ) => LocalResult::Done(done(retime_file(
+            Some(reference) if reference.is_embedded() => LocalResult::Done(done(retime_file(
                 &existing,
                 &subtitle,
                 &alignment.transform,
@@ -276,7 +271,7 @@ pub fn check(job: Job, settings: &Settings) -> LocalResult {
             ))),
             Some(reference) => {
                 let reason = Reason::SidecarTiming {
-                    reference: reference.source.to_string(),
+                    reference: reference.to_string(),
                     transform: alignment.transform.to_string(),
                 };
                 LocalResult::Done(done(Outcome::Unverified(reason)))

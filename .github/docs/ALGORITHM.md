@@ -6,7 +6,7 @@ This document explains how subplease decides that a subtitle belongs to a video,
 
 A *reference* is a cue timeline known to belong to the video:
 
-- **Embedded tracks** (preferred) are read from Matroska files without external tools. Text tracks (SRT/ASS/WebVTT) give cue start and end from block timestamps and `BlockDuration`. For ASS, sign, song and karaoke styles and vector drawings are dropped, so only dialogue remains. PGS gives intervals from "show" and "clear" composition segments. Tracks flagged forced or named "Signs & Songs" are used only if nothing better exists. At least 20 cues are required.
+- **Embedded tracks** (preferred) are read from Matroska files without external tools. All dialogue tracks are kept (up to 8: plain dialogue before closed captions, text before images), and a candidate is judged by the track it matches best; see "Observed on real files" below. Text tracks (SRT/ASS/WebVTT) give cue start and end from block timestamps and `BlockDuration`. For ASS, sign, song and karaoke styles and vector drawings are dropped, so only dialogue remains. PGS gives intervals from "show" and "clear" composition segments. Tracks flagged forced or named "Signs & Songs" are used only if nothing better exists. At least 20 cues are required.
 - **Sidecar files** in another language (`video.en.srt`) are used only to verify an existing subtitle, never to retime one or to choose a download. A sidecar has no guaranteed relation to the video.
 
 Video duration (Matroska `Duration`, MP4 `mvhd`, AVI `avih`) is a plausibility check only. Two episodes of one series often have the same length, so duration never proves identity.
@@ -64,3 +64,20 @@ Cross-language alignment works because translated subtitles are almost always ti
 | No reference | skipped without verification (`--force` searches; replacement still needs evidence) |
 
 Backups never overwrite each other (`.orig`, `.orig.2`, …).
+
+## Observed on real files
+
+Measured on 13 real anime episodes, each with 10 to 12 embedded subtitle tracks (English dialogue, English closed captions, French, German, Italian, Spanish, Portuguese, Russian, Arabic, Polish), against 26 Indonesian subtitles from several releases. A maintainer checked that the correct subtitles play in sync.
+
+| Reference used | Correct pairs | Wrong pairs (another episode, same length) |
+| --- | --- | --- |
+| One track, chosen by cue count (0.3.0) | 0.495 – 0.674 | 0.220 – 0.321 |
+| Best of all dialogue tracks (0.3.1) | 0.85 – 0.99 | 0.221 – 0.321 |
+
+The single track that 0.3.0 chose was often the closed-caption track, whose sound descriptions ("[music]") are not dialogue. Other episodes' English dialogue tracks also scored low. Every track in a file is muxed against the same video, so all are valid references. Taking the best of them lifts correct pairs far above the acceptance threshold and leaves wrong pairs unchanged. Two episodes that 0.3.0 rejected (50% and 63%) verify at 88% and 90% with the same subtitles, and swapping those two subtitles is rejected at 23–25%.
+
+Still open:
+
+- Onset matching is strict: translations that split or merge lines differently lose score even when their timing is right. With several reference tracks this matters less, because usually one of them splits lines the same way.
+- Videos with a single embedded track (or only closed captions) keep the old behaviour; a match below 70% is reported as borderline.
+- More labelled real-world pairs, especially other shows and live-action content, are the most useful contribution to calibration (see TESTING.md).

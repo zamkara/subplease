@@ -3,7 +3,7 @@ target/
 
 # Local agent instructions (not part of the published project)
 AGENTS.md
-
+temp/
 # Release signing private key (stored as the RELEASE_SIGNING_KEY secret)
 .github/release-signing.key
 *.pem

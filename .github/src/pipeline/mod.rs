@@ -178,7 +178,7 @@ pub fn run<T: Transport>(
                         &[
                             ("path", &video.display()),
                             ("duration", &duration),
-                            ("reference", &r.source),
+                            ("reference", &r),
                         ],
                     ),
                     None => ui.l.fmt(
